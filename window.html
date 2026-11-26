@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>1.1.3</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    :root {
+      --bg-static: #d9e7f5;
+      --panel-bg: #f7fbff;
+      --panel-alt: #eef5fc;
+      --row-bg: #ffffff;
+      --row-selected: #d6eaff;
+      --line-dark: #1e395b;
+      --line-mid: #7ea3c7;
+      --line-light: #bfd4ea;
+      --accent: #144e8c;
+      --ink: #102033;
+      --ink-sub: #4c6480;
+      --ease-linear: linear;
+      --ease-out-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-static);
+      color: var(--ink);
+      font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+      overflow: hidden;
+    }
+
+    .shell {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background-color: #c8def4;
+      background-image: linear-gradient(180deg, #b8d5f2 0%, #d8e8f8 50%, #c3dcf5 100%);
+    }
+
+    .topbar {
+      height: 36px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background-color: #cfe3f7;
+      background-image: linear-gradient(to bottom, #ebf4ff 0%, #c4dbf4 50%, #b2ceec 51%, #d4e6f8 100%);
+      border-bottom: 1px solid #7599be;
+      flex-shrink: 0;
+    }
+
+    .path-viewport {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      background-color: #ffffff;
+      border: 1px solid #8fb1d4;
+      border-radius: 3px;
+      padding: 2px 8px;
+    }
+
+    .brand-title {
+      display: inline-block;
+      font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: var(--ink);
+      transition: transform 180ms var(--ease-linear);
+    }
+
+    @keyframes pathMarquee {
+      0%, 16% {
+        transform: translateX(0px);
+      }
+      84%, 100% {
+        transform: translateX(var(--scroll-offset, 0px));
+      }
+    }
+
+    .brand-title.scrolling {
+      animation: pathMarquee var(--scroll-dur, 4.6s) var(--ease-linear) infinite alternate;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .plain-action {
+      background-color: #e4f0fc;
+      background-image: linear-gradient(to bottom, #f7fbff 0%, #dcebfa 49%, #c5ddf5 50%, #e4f0fc 100%);
+      border: 1px solid #7096bd;
+      border-radius: 3px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      padding: 3px 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 140ms var(--ease-linear), transform 140ms var(--ease-linear), border-color 140ms var(--ease-linear);
+    }
+
+    .plain-action:hover {
+      border-color: #3c7fb1;
+    }
+
+    .plain-action:active {
+      opacity: 0.85;
+      transform: scale(0.97);
+    }
+
+    .plain-action.hidden {
+      display: none;
+    }
+
+    .stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      padding: 8px;
+      overflow: hidden;
+    }
+
+    .root-list {
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: block;
+    }
+
+    @keyframes cardSlideIn {
+      from {
+        transform: translateX(10px);
+      }
+      to {
+        transform: translateX(0px);
+      }
+    }
+
+    .card-anim {
+      animation: cardSlideIn 200ms var(--ease-out-smooth) both;
+      transition: transform 200ms var(--ease-out-smooth), background-color 140ms var(--ease-linear), border-color 140ms var(--ease-linear);
+    }
+
+    .root-item {
+      padding: 11px 13px;
+      margin-bottom: 7px;
+      background-color: var(--panel-bg);
+      border: 1px solid var(--line-mid);
+      border-left: 4px solid #3c7fb1;
+      border-radius: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .root-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .root-item:hover {
+      border-color: #5598cc;
+      background-color: #f0f8ff;
+    }
+
+    .root-item:active {
+      background-color: var(--row-selected);
+      border-color: var(--accent);
+      transform: translateX(3px);
+    }
+
+    .root-name {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      color: var(--ink);
+    }
+
+    .root-meta {
+      font-size: 11px;
+      font-family: Consolas, monospace;
+      color: var(--ink-sub);
+      flex-shrink: 0;
+    }
+
+    .split-pane {
+      display: none;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      gap: 8px;
+      align-items: stretch;
+      animation: cardSlideIn 220ms var(--ease-out-smooth) both;
+    }
+
+    .split-pane.active {
+      display: flex;
+    }
+
+    .pane-left,
+    .pane-right {
+      position: relative;
+      height: 100%;
+      min-height: 0;
+      border: 1px solid var(--line-mid);
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: border-color 150ms var(--ease-linear);
+    }
+
+    .pane-left {
+      flex: 0 0 33%;
+      min-width: 96px;
+      max-width: 210px;
+      background-color: var(--panel-bg);
+    }
+
+    .pane-right {
+      flex: 1 1 auto;
+      min-width: 0;
+      background-color: var(--panel-alt);
+    }
+
+    @media (orientation: landscape) and (max-height: 540px) {
+      .pane-left {
+        flex: 0 0 29%;
+      }
+    }
+
+    .pane-left .pane-strip {
+      height: 21px;
+      padding: 0 6px;
+      font-size: 10px;
+    }
+
+    .left-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: var(--line-dark);
+    }
+
+    .pane-strip {
+      height: 25px;
+      padding: 0 8px;
+      background-color: #e6eff9;
+      background-image: linear-gradient(to bottom, #f4f8fd 0%, #dce9f7 100%);
+      border-bottom: 1px solid var(--line-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: Consolas, monospace;
+      color: var(--accent);
+      flex-shrink: 0;
+      transition: background-color 140ms var(--ease-linear);
+    }
+
+    .pane-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 5px;
+      display: block;
+    }
+
+    .lr-card {
+      animation: cardSlideIn 190ms var(--ease-out-smooth) both;
+      transition: transform 210ms var(--ease-out-smooth), background-color 130ms var(--ease-linear), border-color 130ms var(--ease-linear);
+    }
+
+    .lr-card.denting {
+      animation: none;
+      transition: background-color 80ms var(--ease-linear), border-color 80ms var(--ease-linear);
+    }
+
+    .list-row {
+      padding: 8px;
+      margin-bottom: 4px;
+      background-color: var(--row-bg);
+      border: 1px solid var(--line-light);
+      border-radius: 3px;
+      font-size: 12px;
+      color: var(--ink);
+      word-break: break-word;
+      cursor: pointer;
+    }
+
+    .list-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .list-row:hover {
+      border-color: #7eb4ea;
+      background-color: #f2f8ff;
+    }
+
+    .list-row.denting {
+      background-color: var(--row-selected);
+      border-color: var(--accent);
+    }
+
+    .list-row.selected {
+      background-color: var(--row-selected);
+      border-color: #67a7e3;
+      font-weight: 700;
+    }
+
+    .row-sub {
+      display: block;
+      font-size: 10px;
+      font-family: Consolas, monospace;
+      color: var(--ink-sub);
+      font-weight: 400;
+      margin-top: 2px;
+    }
+
+    .reader-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #f7faff;
+      z-index: 30;
+      flex-direction: column;
+      animation: cardSlideIn 180ms var(--ease-out-smooth) both;
+    }
+
+    .reader-overlay.open {
+      display: flex;
+    }
+
+    .reader-bar {
+      height: 30px;
+      padding: 0 8px;
+      background-color: #e1eefb;
+      background-image: linear-gradient(to bottom, #eef5fc 0%, #d4e4f5 100%);
+      border-bottom: 1px solid var(--line-mid);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .reader-title {
+      font-size: 11px;
+      font-weight: 700;
+      font-family: Consolas, monospace;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .reader-content {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 10px;
+      font-size: 12px;
+      font-family: Consolas, monospace;
+      line-height: 1.6;
+      color: var(--ink);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .err-box {
+      display: none;
+      margin-bottom: 8px;
+      padding: 8px 10px;
+      background-color: #fff2f0;
+      border: 1px solid #ffccc7;
+      color: #a8071a;
+      font-size: 11px;
+      font-family: Consolas, monospace;
+      word-break: break-all;
+    }
+
+    .err-box.show {
+      display: block;
+    }
+
+    .statusbar {
+      height: 22px;
+      padding: 0 12px;
+      background-color: #d7e6f5;
+      background-image: linear-gradient(to bottom, #e4effa 0%, #cadcf0 100%);
+      border-top: 1px solid #88a9cc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      font-family: Consolas, monospace;
+      color: var(--ink-sub);
+      flex-shrink: 0;
+      transition: background-color 150ms var(--ease-linear);
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="path-viewport" id="pathViewport">
+        <span class="brand-title" id="pathText">AETHERIS / ROOT</span>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="plain-action" id="soundLevelBtn">交互音: 中</button>
+        <button type="button" class="plain-action hidden" id="backBtn">返回上级</button>
+      </div>
+    </header>
+
+    <main class="stage" id="stage">
+      <div class="err-box" id="errBox"></div>
+      <div class="root-list" id="rootList"></div>
+
+      <div class="split-pane" id="splitPane">
+        <aside class="pane-left" id="paneLeft">
+          <div class="pane-strip">
+            <span class="left-title">列表</span>
+            <span>L</span>
+          </div>
+          <div class="pane-body" id="leftBody"></div>
+        </aside>
+
+        <section class="pane-right" id="paneRight">
+          <div class="pane-strip">
+            <span id="rightStripTitle">LIST / ITEMS</span>
+            <span>R</span>
+          </div>
+          <div class="pane-body" id="rightBody"></div>
+
+          <div class="reader-overlay" id="readerOverlay">
+            <div class="reader-bar">
+              <span class="reader-title" id="readerTitle">DOCUMENT</span>
+              <button type="button" class="plain-action" id="closeReaderBtn">关闭</button>
+            </div>
+            <div class="reader-content" id="readerContent"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="statusbar">
+      <span>1.1.3</span>
+      <span>win-color-safe(Blue)</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var errBoxEl = document.getElementById('errBox');
+      function reportErr(msg) {
+        if (errBoxEl) {
+          errBoxEl.textContent = 'ERR: ' + msg;
+          errBoxEl.className = 'err-box show';
+        }
+      }
+
+      window.onerror = function (message, source, lineno) {
+        reportErr((message || 'Unknown') + (lineno ? ' @L' + lineno : ''));
+      };
+
+      var ARCHIVE_TREE = [
+        {
+          name: '01_X-MO_DOCS_ARCHIVE_DIRECTORY',
+          meta: '2 个目录',
+          folders: [
+            {
+              name: '记录',
+              subfolders: [
+                {
+                  name: 'RELEASE_NOTES',
+                  files: [
+                    {
+                      name: 'kernel-notice.txt',
+                      size: '1.3 KB',
+                      body: [
+                        'Nonsense Kernel Source & Licensing Notice',
+                        'Aetheris Space Information Archive & Documentation Center',
+                        '',
+                        '================================================================================',
+                        'X-MO OS / KERNEL SOURCE CODE & NOTICE ARCHIVE',
+                        'Copyright (c) 2026 X-MO Studio. All rights reserved.',
+                        '================================================================================',
+                        '',
+                        'This document contains licensing notices and selected source code subroutines',
+                        'from the Nonsense Kernel kernel/sched/core.c and X-MO system infrastructure.',
+                        '',
+                        '--------------------------------------------------------------------------------',
+                        'SECTION 1: CNS GENERAL PUBLIC LICENSE (GPL v3.0)',
+                        '--------------------------------------------------------------------------------',
+                        '',
+                        'This program is free software; you can redistribute it and/or modify',
+                        'it under the terms of the CNS General Public License as published by',
+                        'the Free Software Foundation; either version 3 of the License, or',
+                        '(at your option) any later version.',
+                        '',
+                        'This program is distributed in the hope that it will be useful,',
+                        'but WITHOUT ANY WARRANTY; without even the implied warranty of',
+                        'MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the',
+                        'CNS General Public License for more details.',
+                        '',
+                        '--------------------------------------------------------------------------------',
+                        'END OF NOTICE',
+                        '--------------------------------------------------------------------------------'
+                      ].join('\n')
+                    },
+                    {
+                      name: 'firmware-log.txt',
+                      size: '2.4 KB',
+                      body: [
+                        '固件版本号清单 (Firmware & Build Release Log)',
+                        'Aetheris Space Information Archive & Documentation Center',
+                        '',
+                        '================================================================================',
+                        'X-MO STUDIO // FIRMWARE & BUILD RELEASE MANIFEST',
+                        'Classification: INTERNAL & PUBLIC ARCHIVE',
+                        '================================================================================',
+                        '',
+                        '[BUILD-03] (Latest Stable)',
+                        '--------------------------------------------------------------------------------',
+                        '* Version Tag  : v0.1.0-alpha',
+                        '* Target Model : Nont Core / Universal Architecture',
+                        '* Build Date   : 2021-02-00',
+                        '* Status       : [ STABLE // VERIFIED ]',
+                        '* Checksum     : SHA-256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+                        '',
+                        '[BUILD-02] (Development)',
+                        '--------------------------------------------------------------------------------',
+                        '* Version Tag  : v0.1.1-beta',
+                        '* Target Model : Nont Core / Test Environment',
+                        '* Build Date   : 2021-08-21',
+                        '* Status       : [ DEPRECATED ]',
+                        '* Checksum     : SHA-256: 7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069',
+                        '',
+                        '[BUILD-01] (Initial Prototype)',
+                        '--------------------------------------------------------------------------------',
+                        '* Version Tag  : v0.2.0-alpha2',
+                        '* Target Model : Nont Core / Initial Port',
+                        '* Build Date   : 2021-05-10',
+                        '* Status       : [ ARCHIVED ]',
+                        '* Checksum     : SHA-256: 5d41402abc4b2a76b9719d911017c592214374888794102221128363719a138d',
+                        '',
+                        '--------------------------------------------------------------------------------',
+                        '* Version Tag  : v0.3.0-kiou',
+                        '* Target Model : Nont Core / Initial Port',
+                        '* Build Date   : 2021-09-08',
+                        '* Status       : [ ARCHIVED ]',
+                        '',
+                        '--------------------------------------------------------------------------------',
+                        '* Version Tag  : v0.3.0-kiou',
+                        '* Target Model : Nont Core / Initial Port',
+                        '* Build Date   : 2021-09-08',
+                        '* Status       : [ ARCHIVED ]',
+                        '',
+                        '--------------------------------------------------------------------------------',
+                        '* Version Tag  : v0.4.0-fox',
+                        '* Target Model : Nont Core / Initial Port',
+                        '* Build Date   : 2022-09-24',
+                        '* Status       : [ DEPRECATED ]',
+                        '',
+                        '--------------------------------------------------------------------------------',
+                        '* Version Tag  : v0.4.1-tyac',
+                        '* Target Model : Nont Core / Test Environment',
+                        '* Build Date   : 2022-12-11',
+                        '* Status       : [ DEPRECATED ]',
+                        '',
+                        '--------------------------------------------------------------------------------',
+                        '* Version Tag  : v0.4.2-por',
+                        '* Target Model : Nont Core / Test Environment',
+                        '* Build Date   : 2023-07-19',
+                        '* Status       : [ DEPRECATED ]',
+                        '',
+                        '--------------------------------------------------------------------------------',
+                        '* Version Tag  : v0.5.0-mixiling',
+                        '* Target Model : Nont Core / Test Environment',
+                        '* Build Date   : 2024-09-20',
+                        '* Status       : [ DEPRECATED ]',
+                        '',
+                        '--------------------------------------------------------------------------------',
+                        '* Version Tag  : v1.1.1-tiantianq',
+                        '* Target Model : Nonsense Core / Test Environment',
+                        '* Build Date   : 2025-01-21',
+                        '* Status       : [ DEPRECATED ]',
+                        '',
+                        '--------------------------------------------------------------------------------',
+                        '* Version Tag  : v1.2.0-milashu',
+                        '* Target Model : Nonsense Core / Test Environment',
+                        '* Build Date   : 2025-07-22',
+                        '* Status       : [ DEPRECATED ]',
+                        '',
+                        '--------------------------------------------------------------------------------',
+                        '* Version Tag  : v1.3.0-qiaokli',
+                        '* Target Model : Nonsense Core / Test Environment',
+                        '* Build Date   : 2026-03-14',
+                        '* Status       : [ STABLE // VERIFIED ]',
+                        'good time!',
+                        '',
+                        '================================================================================',
+                        'END OF MANIFEST',
+                        '================================================================================'
+                      ].join('\n')
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              name: 'nexus源码',
+              files: [
+                {
+                  name: 'nexus-legacy-note.txt',
+                  size: '320 B',
+                  body: [
+                    'Nonsense Kernel Source & Licensing Notice',
+                    '',
+                    '提示',
+                    '已废弃的 NEXUS 原工程源码体积较大，强行转入新版界面会把该窗口炸飞，此处保留说明条目；如需查看可前往旧版界面查看。'
+                  ].join('\n')
+                }
+              ]
+            }
+          ]
+        },
+        {
+          name: '02_SPACE_ARCHIVE_SECTORS',
+          meta: '2 个目录',
+          folders: [
+            {
+              name: '轨道 ISS',
+              subfolders: [
+                {
+                  name: 'ISS_AND_RIL',
+                  files: [
+                    {
+                      name: 'iss-doc.txt',
+                      size: '3.2 KB',
+                      body: [
+                        '国际空间站 (ISS) 轨道动力学、空间环境与核心分系统工程白皮书',
+                        'REF-ID: SP-ISS-ENG-9021-REV4 | CLASSIFICATION: UNCLASSIFIED / TECHNICAL MANIFEST | STATUS: ACTIVE ARCHIVE',
+                        '',
+                        '国际空间站（International Space Station, ISS）是由美国国家航空航天局（NASA）、俄罗斯国家航天集团（Roscosmos）、欧洲航天局（ESA）、日本宇宙航空研究开发机构（JAXA）以及加拿大航天局（CSA）联合运行的最高等级近地轨道综合科研平台。本文件旨在深度解析其轨道力学特征、物理结构配置及关键工程分系统。',
+                        '',
+                        '--------------------------------------------------------------------------------',
+                        '0x01 近地轨道 (LEO) 动力学与摄动参数',
+                        '--------------------------------------------------------------------------------',
+                        '空间站运行于高度约 400 千米的近地轨道，受地球非球形引力场（主要为 J2 摄动项）、大气阻力以及太阳辐射压的综合影响，其轨道参数呈现出高度的动态复杂性。',
+                        '',
+                        '[重点框]',
+                        '> ORBIT_REGIME: 近地圆轨道 / 近圆轨道 (Near-Circular LEO)',
+                        '> SEMI_MAJOR_AXIS: ~6,771 km',
+                        '> MEAN_ALTITUDE: 370 km - 460 km (依大气密度及太阳活动周期动态调整)',
+                        '> INCLINATION: 51.64° (兼顾高纬度拜科努尔与中低纬度肯尼迪发射场射向)',
+                        '> ORBITAL_PERIOD: ~92.9 minutes (平均每天绕地运行 15.5 圈)',
+                        '> VELOCITY: ~7.66 km/s (第一宇宙速度量级)',
+                        '',
+                        '--------------------------------------------------------------------------------',
+                        '0x02 模块化结构架构与舱段分配',
+                        '--------------------------------------------------------------------------------',
+                        'ISS 的物理结构采用模块化桁架与加压舱组合设计，主要划分为两大核心轨道段：',
+                        '',
+                        '* 俄罗斯轨道段 (ROS)：以“星辰”号（Zvezda）服务舱、“曙光”号（Zarya）货舱、“科学”号（Nauka）实验舱及“雄鹰”号节点为核心。承担全站的主动姿态控制、轨道维持变轨推进（由 Progress 货运飞船或服务舱发动机提供推力）以及部分生命维持。',
+                        '* 美国轨道段 (USOS)：包括“命运”号（Destiny）实验舱、“哥伦布”号（Columbus）、“希望”号（Kibo）以及主桁架（Integrated Truss Structure, ITS）。ITS 承载着巨型光伏发电阵列（SAW），可产生高达 120 千瓦的电力。',
+                        '',
+                        '--------------------------------------------------------------------------------',
+                        '0x03 关键支撑分系统 (Core Subsystems)',
+                        '--------------------------------------------------------------------------------',
+                        '为了在极端空间环境中维持长期载人运行，ISS 内部集成高度冗余的航天工程分系统：',
+                        '',
+                        '* ECLSS（环境控制与生命维持系统）：负责舱内大气成分调节（保持 21% 氧气、79% 氮气常压环境）、二氧化碳洗涤（CDRA 装置）、电解制氧以及水循环回收系统（实现尿液与冷凝水的深度净化再利用）。',
+                        '* EPS（电力系统）：通过双通道太阳翼将太阳能转化为 160V 直流电，经降压并网后向全站分配 120V 直流工作电压。',
+                        '* TCS（热控系统）：结合被动绝热材料（MLI 多层隔热组件）与主动液冷回路（内部水循环与外部强腐蚀性液氨循环回路），通过大型辐射器（Radiators）将多余热量排入太空。',
+                        '* GNC（制导、导航与控制系统）：利用控制力陀螺仪（CMG）进行日常微姿态调整，辅以姿态控制喷气发动机维持空间站定向。',
+                        '',
+                        '--------------------------------------------------------------------------------',
+                        '0x04 对接机构与标准化接口规范',
+                        '--------------------------------------------------------------------------------',
+                        '空间站需对接多国不同类型的载人及货运飞船（如 Soyuz、Progress、SpaceX Dragon、Cygnus 等）。目前采用的标准化对接机构包括：',
+                        '',
+                        '* APAS (Androgynous Peripheral Attach System)：具有中性周缘特性的异体同构对接机构。',
+                        '* CBM (Common Berthing Mechanism)：用于美国舱段非加压/加压大型模块组装的通用就位机构。',
+                        '* IDSS (International Docking System Standard)：国际通用的新一代低冲击对接系统，支持未来深空探测与商业航天器的互联互通。'
+                      ].join('\n')
+                    },
+                    {
+                      name: 'ril.ecclist',
+                      size: '210 B',
+                      body: [
+                        'Nonsense Kernel Source & Licensing Notice',
+                        'Aetheris Space Information Archive & Documentation Center',
+                        '',
+                        'ril.ecclist:',
+                        '911,112,*911,#911,000,08,110,999,118,119,120,122',
+                        '--------------------------------------------------------------------------------',
+                        'END OF NOTICE',
+                        '--------------------------------------------------------------------------------'
+                      ].join('\n')
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              name: '托管架构说明',
+              files: [
+                {
+                  name: 'github-arch_2.txt',
+                  size: '1.8 KB',
+                  body: [
+                    '基础设施工程：为什么放弃原服务器而是选择 GitHub 静态托管',
+                    'REF-ID: SYS-INFRA-0102 | CLASSIFICATION: ENGINEERING MANIFEST | STATUS: ACTIVE',
+                    '',
+                    '在现代互联网开发动辄依赖复杂的云端微服务、动态数据库和高昂服务器维护成本的背景下，X-MO Studio 的 AETHERIS 档案库选择了一条完全不同的路径——基于 Git 版本控制与 GitHub Pages 基础设施的纯静态架构。本白皮书旨在阐述这一架构背后的工程学考量。',
+                    '',
+                    '--------------------------------------------------------------------------------',
+                    '0x01 去中心化版本控制与可审计性 (Auditable History)',
+                    '--------------------------------------------------------------------------------',
+                    '作为技术档案库，每一行代码、每一篇文献的演进都需要具备绝对的透明度。通过将站点直接托管于 Git 仓库：',
+                    '',
+                    '* 全量历史追踪：每一次内容的增删、修订均具备不可篡改的 Commit Hash 校验值。',
+                    '* 本地优先与离线掌控：开发者可以在完全断网或受限的本地环境中完成全部编写与编译，再通过安全的封装通道进行发布。',
+                    '',
+                    '--------------------------------------------------------------------------------',
+                    '0x02 零运维负担与极高的系统稳定性 (Zero-Maintenance Reliability)',
+                    '--------------------------------------------------------------------------------',
+                    '[重点框]',
+                    '> 之前每分钟7039万(最高纪录)的DDOS攻击害得我的dns被封禁了QWQ',
+                    '',
+                    '传统的动态服务器需要应对诸如 SQL 注入、Web 漏洞攻击、服务器和域名到期续费等一系列繁琐的运维负担。而纯静态页面在发布后即被分发至全球 CDN 节点，具备极高的抗并发和抗攻击能力，彻底实现了“编写即部署、上线即永恒”。',
+                    '',
+                    '--------------------------------------------------------------------------------',
+                    '0x03 Web 1.0 的回归与极致性能',
+                    '--------------------------------------------------------------------------------',
+                    '现代前端框架常常因为沉重的脚本堆砌导致加载延迟。AETHERIS 坚持回归 Web 1.0 的纯粹性：无冗余 JavaScript、无复杂状态管理。配合 GitHub 提供的默认基础设施（如 sdcarda6.github.io），页面在毫秒级内即可完成首屏渲染，完美契合军工嵌入式设备及低带宽环境下的快速查阅需求。',
+                    '',
+                    '--------------------------------------------------------------------------------',
+                    '0x04 结论',
+                    '--------------------------------------------------------------------------------',
+                    '技术不一定越昂贵越好，匹配场景的架构才是最优解。GitHub 静态服务器以其零成本、高安全、强版本控制的特性，完美支撑了 AETHERIS 档案库作为“数字防空洞”的全部愿景。'
+                  ].join('\n')
+                }
+              ]
+            }
+          ]
+        }
+      ];
+
+      var LEVELS = ['off', 'low', 'mid', 'high'];
+      var LABELS = {
+        off: '交互音: 关',
+        low: '交互音: 低',
+        mid: '交互音: 中',
+        high: '交互音: 高'
+      };
+      var SFX_GAINS = {
+        off: 0,
+        low: 0.022,
+        mid: 0.045,
+        high: 0.078
+      };
+
+      function RhineLabSfxEngine() {
+        this.ctx = null;
+        this.levelIdx = 2;
+      }
+
+      RhineLabSfxEngine.prototype.getLevel = function () {
+        return LEVELS[this.levelIdx];
+      };
+
+      RhineLabSfxEngine.prototype.getLabel = function () {
+        return LABELS[this.getLevel()];
+      };
+
+      RhineLabSfxEngine.prototype.cycleLevel = function () {
+        this.levelIdx = (this.levelIdx + 1) % LEVELS.length;
+        if (this.getLevel() !== 'off') {
+          this.interact('tap');
+        }
+        return this.getLabel();
+      };
+
+      RhineLabSfxEngine.prototype.playPulse = function (ctx, startFreq, endFreq, startTime, dur, peakGain, waveType) {
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        var filter = ctx.createBiquadFilter();
+
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime((startFreq + endFreq) * 1.15, startTime);
+        filter.Q.setValueAtTime(1.6, startTime);
+
+        osc.type = waveType || 'sine';
+        osc.frequency.setValueAtTime(startFreq, startTime);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(80, endFreq), startTime + dur);
+
+        gain.gain.setValueAtTime(0.0001, startTime);
+        gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.005);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(startTime);
+        osc.stop(startTime + dur + 0.015);
+      };
+
+      RhineLabSfxEngine.prototype.interact = function (kind) {
+        var peak = SFX_GAINS[this.getLevel()];
+        if (!peak) return;
+        try {
+          var Ctor = window.AudioContext || window.webkitAudioContext;
+          if (!Ctor) return;
+          if (!this.ctx) {
+            this.ctx = new Ctor();
+          }
+          if (this.ctx.state === 'suspended' && this.ctx.resume) {
+            this.ctx.resume();
+          }
+
+          var now = this.ctx.currentTime;
+          if (kind === 'enter') {
+            this.playPulse(this.ctx, 740, 987.77, now, 0.065, peak * 0.85, 'sine');
+            this.playPulse(this.ctx, 1174.66, 1479.98, now + 0.045, 0.085, peak, 'sine');
+          } else if (kind === 'back') {
+            this.playPulse(this.ctx, 1174.66, 880, now, 0.065, peak * 0.85, 'sine');
+            this.playPulse(this.ctx, 783.99, 587.33, now + 0.045, 0.08, peak * 0.8, 'sine');
+          } else if (kind === 'open') {
+            this.playPulse(this.ctx, 880, 1318.51, now, 0.06, peak * 0.85, 'triangle');
+            this.playPulse(this.ctx, 1318.51, 1760, now + 0.04, 0.09, peak, 'sine');
+          } else {
+            this.playPulse(this.ctx, 1046.5, 1244.51, now, 0.055, peak * 0.9, 'sine');
+          }
+        } catch (e) {}
+      };
+
+      function attachLrCardDent(el, onTap) {
+        el.classList.add('lr-card');
+        var tracking = false;
+        var dragged = false;
+        var startX = 0;
+        var startY = 0;
+        var cardLeft = 0;
+        var cardTop = 0;
+        var cardWidth = 100;
+        var cardHeight = 40;
+
+        function applyDentAt(clientX, clientY) {
+          var ratioX = Math.max(0, Math.min(1, (clientX - cardLeft) / cardWidth));
+          var ratioY = Math.max(0, Math.min(1, (clientY - cardTop) / cardHeight));
+          var sideX = (ratioX - 0.5) * 2;
+          var sideY = (ratioY - 0.5) * 2;
+
+          var originX = Math.round(ratioX * 100);
+          var originY = Math.round(ratioY * 100);
+          var sinkY = (2.2 + Math.abs(sideY) * 1.0).toFixed(1);
+          var rotZ = (sideX * 2.2).toFixed(2);
+          var scaleVal = (0.986).toFixed(3);
+
+          el.style.transformOrigin = originX + '% ' + originY + '%';
+          el.style.transform = 'translate(0px, ' + sinkY + 'px) rotate(' + rotZ + 'deg) scale(' + scaleVal + ')';
+        }
+
+        function resetDent() {
+          tracking = false;
+          el.classList.remove('denting');
+          el.style.transformOrigin = '50% 50%';
+          el.style.transform = '';
+        }
+
+        el.addEventListener('pointerdown', function (ev) {
+          if (ev.button !== undefined && ev.button !== 0) return;
+          var rect = el.getBoundingClientRect();
+          tracking = true;
+          dragged = false;
+          startX = ev.clientX;
+          startY = ev.clientY;
+          cardLeft = rect.left;
+          cardTop = rect.top;
+          cardWidth = Math.max(40, rect.width);
+          cardHeight = Math.max(24, rect.height);
+
+          el.classList.add('denting');
+          applyDentAt(ev.clientX, ev.clientY);
+        });
+
+        el.addEventListener('pointermove', function (ev) {
+          if (!tracking) return;
+          var dx = ev.clientX - startX;
+          var dy = ev.clientY - startY;
+          if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
+            dragged = true;
+          }
+          applyDentAt(ev.clientX, ev.clientY);
+        });
+
+        el.addEventListener('pointerup', function (ev) {
+          if (!tracking) return;
+          var wasDragged = dragged;
+          resetDent();
+          if (!wasDragged && typeof onTap === 'function') {
+            onTap(ev);
+          }
+        });
+
+        el.addEventListener('pointercancel', resetDent);
+        el.addEventListener('pointerleave', function () {
+          if (tracking) resetDent();
+        });
+      }
+
+      function App(data) {
+        this.data = data || [];
+        this.audio = new RhineLabSfxEngine();
+        this.currentRoot = null;
+        this.leftIndex = 0;
+        this.expandedSubIndex = -1;
+
+        this.pathViewportEl = document.getElementById('pathViewport');
+        this.pathTextEl = document.getElementById('pathText');
+        this.rootListEl = document.getElementById('rootList');
+        this.splitPaneEl = document.getElementById('splitPane');
+        this.paneLeftEl = document.getElementById('paneLeft');
+        this.paneRightEl = document.getElementById('paneRight');
+        this.leftBodyEl = document.getElementById('leftBody');
+        this.rightBodyEl = document.getElementById('rightBody');
+        this.rightStripTitleEl = document.getElementById('rightStripTitle');
+        this.readerOverlayEl = document.getElementById('readerOverlay');
+        this.readerTitleEl = document.getElementById('readerTitle');
+        this.readerContentEl = document.getElementById('readerContent');
+        this.soundLevelBtn = document.getElementById('soundLevelBtn');
+        this.backBtn = document.getElementById('backBtn');
+        this.closeReaderBtn = document.getElementById('closeReaderBtn');
+
+        this.bind();
+        this.renderRoot();
+      }
+
+      App.prototype.bind = function () {
+        var self = this;
+
+        if (this.soundLevelBtn) {
+          this.soundLevelBtn.addEventListener('click', function () {
+            self.soundLevelBtn.textContent = self.audio.cycleLevel();
+          });
+        }
+
+        if (this.backBtn) {
+          this.backBtn.addEventListener('click', function () {
+            self.audio.interact('back');
+            self.renderRoot();
+          });
+        }
+
+        if (this.closeReaderBtn) {
+          this.closeReaderBtn.addEventListener('click', function () {
+            self.audio.interact('back');
+            self.closeFile();
+          });
+        }
+
+        window.addEventListener('resize', function () {
+          self.updatePathScroll();
+        });
+      };
+
+      App.prototype.setPath = function (text) {
+        if (!this.pathTextEl) return;
+        this.pathTextEl.classList.remove('scrolling');
+        this.pathTextEl.style.removeProperty('--scroll-offset');
+        this.pathTextEl.style.removeProperty('--scroll-dur');
+        this.pathTextEl.textContent = text;
+        this.updatePathScroll();
+      };
+
+      App.prototype.updatePathScroll = function () {
+        if (!this.pathViewportEl || !this.pathTextEl) return;
+        this.pathTextEl.classList.remove('scrolling');
+        this.pathTextEl.style.removeProperty('--scroll-offset');
+        this.pathTextEl.style.removeProperty('--scroll-dur');
+
+        var viewW = this.pathViewportEl.clientWidth;
+        var textW = this.pathTextEl.scrollWidth;
+        if (textW > viewW + 4) {
+          var delta = -(textW - viewW + 12);
+          var dur = Math.max(3.6, Math.min(8.0, Math.abs(delta) / 30 + 2.2));
+          this.pathTextEl.style.setProperty('--scroll-offset', delta + 'px');
+          this.pathTextEl.style.setProperty('--scroll-dur', dur.toFixed(1) + 's');
+          this.pathTextEl.classList.add('scrolling');
+        }
+      };
+
+      App.prototype.closeFile = function () {
+        if (!this.readerOverlayEl || !this.readerContentEl) return;
+        this.readerOverlayEl.className = 'reader-overlay';
+        this.readerContentEl.textContent = '';
+      };
+
+      App.prototype.openFile = function (file) {
+        if (!file || !this.readerOverlayEl) return;
+        this.audio.interact('open');
+        this.readerTitleEl.textContent = file.name + ' (' + file.size + ')';
+        this.readerContentEl.textContent = file.body || '';
+        this.readerOverlayEl.className = 'reader-overlay open';
+      };
+
+      App.prototype.renderRoot = function () {
+        var self = this;
+        try {
+          this.currentRoot = null;
+          this.closeFile();
+          if (this.backBtn) this.backBtn.className = 'plain-action hidden';
+          if (this.splitPaneEl) this.splitPaneEl.className = 'split-pane';
+          if (!this.rootListEl) return;
+
+          this.rootListEl.style.display = 'block';
+          this.rootListEl.innerHTML = '';
+
+          for (var i = 0; i < this.data.length; i++) {
+            (function (idx) {
+              var item = self.data[idx];
+              var row = document.createElement('div');
+              row.className = 'root-item card-anim';
+              row.style.animationDelay = (idx * 24) + 'ms';
+              row.innerHTML =
+                '<span class="root-name">' + item.name + '</span>' +
+                '<span class="root-meta">' + item.meta + '</span>';
+
+              row.addEventListener('click', function () {
+                self.enterRoot(idx);
+              });
+
+              self.rootListEl.appendChild(row);
+            })(i);
+          }
+
+          this.setPath('AETHERIS / ROOT');
+        } catch (e) {
+          reportErr(e && e.message ? e.message : String(e));
+        }
+      };
+
+      App.prototype.enterRoot = function (index) {
+        var self = this;
+        try {
+          var targetRoot = this.data[index];
+          if (!targetRoot) return;
+
+          this.audio.interact('enter');
+          if (this.rootListEl) this.rootListEl.style.display = 'none';
+          this.currentRoot = targetRoot;
+          this.leftIndex = 0;
+          this.expandedSubIndex = -1;
+          this.closeFile();
+          if (this.backBtn) this.backBtn.className = 'plain-action';
+
+          var folders = this.currentRoot.folders || [];
+          this.renderLeft();
+          this.renderRight(folders[0] || { name: 'EMPTY', files: [] });
+
+          if (this.splitPaneEl) this.splitPaneEl.className = 'split-pane active';
+          this.setPath('AETHERIS / ' + this.currentRoot.name);
+        } catch (e) {
+          reportErr(e && e.message ? e.message : String(e));
+        }
+      };
+
+      App.prototype.renderLeft = function () {
+        var self = this;
+        if (!this.leftBodyEl || !this.currentRoot) return;
+        this.leftBodyEl.innerHTML = '';
+        var folders = this.currentRoot.folders || [];
+
+        for (var i = 0; i < folders.length; i++) {
+          (function (idx) {
+            var folder = folders[idx];
+            var hasSub = folder.subfolders && folder.subfolders.length > 0;
+            var fileCount = (folder.files && folder.files.length) || 0;
+            var row = document.createElement('div');
+            row.className = 'list-row' + (idx === self.leftIndex ? ' selected' : '');
+            row.style.animationDelay = (idx * 20) + 'ms';
+            row.innerHTML =
+              '<span>' + folder.name + '</span>' +
+              '<span class="row-sub">' + (hasSub ? (folder.subfolders.length + ' 子目录') : (fileCount + ' 个文件')) + '</span>';
+
+            attachLrCardDent(row, function () {
+              self.audio.interact('tap');
+              self.leftIndex = idx;
+              self.expandedSubIndex = -1;
+              self.closeFile();
+              self.renderLeft();
+              self.renderRight(folder);
+            });
+
+            self.leftBodyEl.appendChild(row);
+          })(i);
+        }
+      };
+
+      App.prototype.renderRight = function (folder) {
+        var self = this;
+        if (!this.rightBodyEl || !folder) return;
+        this.rightBodyEl.innerHTML = '';
+        var hasSub = folder.subfolders && folder.subfolders.length > 0;
+        var rowSeq = 0;
+
+        if (hasSub) {
+          if (this.rightStripTitleEl) this.rightStripTitleEl.textContent = 'SUBDIR / ' + folder.name;
+          for (var s = 0; s < folder.subfolders.length; s++) {
+            (function (sIdx) {
+              var sub = folder.subfolders[sIdx];
+              var opened = sIdx === self.expandedSubIndex;
+              var subRow = document.createElement('div');
+              subRow.className = 'list-row' + (opened ? ' selected' : '');
+              subRow.style.animationDelay = ((rowSeq++) * 20) + 'ms';
+              subRow.innerHTML =
+                '<span>[DIR] ' + sub.name + '</span>' +
+                '<span class="row-sub">' + (opened ? '已展开 · 点击收起' : '点击列出文件') + '</span>';
+
+              attachLrCardDent(subRow, function () {
+                self.audio.interact('tap');
+                self.expandedSubIndex = opened ? -1 : sIdx;
+                self.closeFile();
+                self.renderRight(folder);
+              });
+
+              self.rightBodyEl.appendChild(subRow);
+
+              if (opened && sub.files) {
+                for (var f = 0; f < sub.files.length; f++) {
+                  (function (file) {
+                    var fileRow = document.createElement('div');
+                    fileRow.className = 'list-row';
+                    fileRow.style.marginLeft = '10px';
+                    fileRow.style.animationDelay = ((rowSeq++) * 20) + 'ms';
+                    fileRow.innerHTML =
+                      '<span>' + file.name + '</span>' +
+                      '<span class="row-sub">' + file.size + ' · 点击查看</span>';
+
+                    attachLrCardDent(fileRow, function (ev) {
+                      if (ev && ev.stopPropagation) ev.stopPropagation();
+                      self.openFile(file);
+                    });
+
+                    self.rightBodyEl.appendChild(fileRow);
+                  })(sub.files[f]);
+                }
+              }
+            })(s);
+          }
+        } else {
+          if (this.rightStripTitleEl) this.rightStripTitleEl.textContent = 'FILES / ' + folder.name;
+          var files = folder.files || [];
+          if (!files.length) {
+            this.rightBodyEl.innerHTML = '<div class="list-row"><span class="row-sub">空目录</span></div>';
+            return;
+          }
+          for (var i = 0; i < files.length; i++) {
+            (function (file) {
+              var fileRow = document.createElement('div');
+              fileRow.className = 'list-row';
+              fileRow.style.animationDelay = ((rowSeq++) * 20) + 'ms';
+              fileRow.innerHTML =
+                '<span>' + file.name + '</span>' +
+                '<span class="row-sub">' + file.size + ' · 点击查看</span>';
+
+              attachLrCardDent(fileRow, function () {
+                self.openFile(file);
+              });
+
+              self.rightBodyEl.appendChild(fileRow);
+            })(files[i]);
+          }
+        }
+      };
+
+      function boot() {
+        try {
+          new App(ARCHIVE_TREE);
+        } catch (e) {
+          reportErr(e && e.message ? e.message : String(e));
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot);
+      } else {
+        boot();
+      }
+    })();
+  </script>
+</body>
+</html>
